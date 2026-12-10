@@ -1,3 +1,5 @@
+# CI of the skeleton: a project is created from this commit as a user would (composer create-project, Symfony Flex,
+# Austral recipes), then tested and built. The shared bundle-ci.yml does not apply to a project.
 name: CI
 
 on:
@@ -5,11 +7,62 @@ on:
     branches: ["4.x"]
   pull_request:
   workflow_dispatch:
+  schedule:
+    # The skeleton installs the 4.x-dev branches of the bundles and the recipes: check it every night too
+    - cron: "17 3 * * *"
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+env:
+  # Flex reads the index of the Austral recipes with the GitHub API
+  COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
+
 jobs:
-  ci:
-    uses: austral-project/.github/.github/workflows/bundle-ci.yml@master
+  create-project:
+    name: Create a project, test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: skeleton
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+          tools: composer:v2
+
+      - name: composer validate
+        run: composer validate --strict --no-check-lock
+        working-directory: skeleton
+
+      - name: composer create-project (this commit)
+        run: |
+          composer create-project austral/skeleton project 4.x-dev --no-interaction \
+            --repository='{"type":"path","url":"skeleton","options":{"symlink":false}}'
+
+      # tests/ is export-ignored: it is not copied into the created project
+      - name: Smoke test
+        working-directory: project
+        run: |
+          cp ../skeleton/tests/*.php tests/
+          vendor/bin/phpunit
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Back office assets
+        working-directory: project
+        run: npm install && npm run build
+
+      - name: Docker images
+        working-directory: project
+        run: |
+          docker build --target php -t skeleton-php .
+          docker build --target nginx -t skeleton-nginx .

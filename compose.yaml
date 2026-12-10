@@ -1,0 +1,74 @@
+# Run the project with Docker (see README.md):
+#
+#   docker compose --env-file .env.docker --env-file .env.docker.local up -d --build
+#
+# then open http://localhost:8080/austral-admin. The defaults are in .env.docker; the secrets (APP_SECRET,
+# DATABASE_PASSWORD) go in .env.docker.local, ignored by git and by the Docker build. The .env of Symfony is not
+# read by Docker Compose when --env-file is given.
+name: ${COMPOSE_PROJECT_NAME:-austral}
+
+x-php-environment: &php-environment
+  APP_ENV: ${APP_ENV:-prod}
+  APP_DEBUG: ${APP_DEBUG:-0}
+  APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env.docker.local}
+  DEFAULT_URI: ${DEFAULT_URI:-http://localhost:8080}
+  DATABASE_URL: mysql://${DATABASE_USER:-austral}:${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env.docker.local}@database:3306/${DATABASE_NAME:-austral}?serverVersion=${DATABASE_VERSION:-11.4.0-MariaDB}&charset=utf8mb4
+  MAILER_DSN: ${MAILER_DSN:-null://null}
+  TZ: ${TZ:-Europe/Paris}
+
+services:
+  php:
+    build:
+      context: .
+      target: php
+    image: ${PHP_IMAGE_NAME:-austral-php}
+    environment:
+      <<: *php-environment
+    volumes:
+      - uploads:/home/www-data/website/public/uploads
+      - thumbnail:/home/www-data/website/public/thumbnail
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      target: nginx
+    image: ${NGINX_IMAGE_NAME:-austral-nginx}
+    environment:
+      FASTCGI_PASS: php:9900
+      # "auto": HTTPS read from X-Forwarded-Proto, behind a reverse proxy that terminates TLS
+      HTTPS: ${HTTPS:-off}
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      - uploads:/home/www-data/website/public/uploads:ro
+      - thumbnail:/home/www-data/website/public/thumbnail:ro
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      - php
+    restart: unless-stopped
+
+  database:
+    image: mariadb:${DATABASE_IMAGE_VERSION:-11.4}
+    environment:
+      MARIADB_DATABASE: ${DATABASE_NAME:-austral}
+      MARIADB_USER: ${DATABASE_USER:-austral}
+      MARIADB_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env.docker.local}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      TZ: ${TZ:-Europe/Paris}
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  database:
+  uploads:
+  thumbnail:

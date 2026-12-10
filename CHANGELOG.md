@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Symfony 7.4 project with the Austral back office (admin, security, design, log, email, cache and domain bundles),
+  configured by the Austral recipes (Symfony Flex) at `composer create-project`.
+- Firewall of the back office in `config/packages/security.yaml` (login form, login throttling, remember me, logout).
+- Docker setup: `Dockerfile` with the targets `php` and `nginx` on the Austral images, `compose.yaml` with MariaDB,
+  `.env.docker`, and `script-auto/run.sh` (migrations at the start of the `php` container).
+- Smoke test of a created project (`tests/SkeletonTest.php`).
+- CI of the skeleton: a project created from the commit (`composer create-project`), its smoke test, the back office
+  assets and the Docker images, also every night.
+- README: install with PHP, install with Docker only, Docker images and deployment.
+
 ### Changed
 
 ### Fixed

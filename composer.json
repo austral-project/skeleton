@@ -30,13 +30,46 @@
         "security": "https://github.com/austral-project/.github/blob/master/SECURITY.md"
     },
     "require": {
-        "php": ">=8.4"
+        "php": ">=8.4 <9.0",
+        "ext-ctype": "*",
+        "ext-iconv": "*",
+        "austral/admin-bundle": "^4.0",
+        "austral/cache-bundle": "^4.0",
+        "austral/design-bundle": "^4.0",
+        "austral/domain-bundle": "^4.0",
+        "austral/email-bundle": "^4.0",
+        "austral/log-bundle": "^4.0",
+        "austral/security-bundle": "^4.0",
+        "doctrine/doctrine-migrations-bundle": "^3.4",
+        "symfony/console": "7.4.*",
+        "symfony/dotenv": "7.4.*",
+        "symfony/flex": "^2",
+        "symfony/framework-bundle": "7.4.*",
+        "symfony/mailer": "7.4.*",
+        "symfony/rate-limiter": "7.4.*",
+        "symfony/runtime": "7.4.*",
+        "symfony/yaml": "7.4.*"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.64",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-symfony": "^2.0",
         "phpunit/phpunit": "^11.5"
+    },
+    "replace": {
+        "symfony/polyfill-ctype": "*",
+        "symfony/polyfill-iconv": "*",
+        "symfony/polyfill-php72": "*",
+        "symfony/polyfill-php73": "*",
+        "symfony/polyfill-php74": "*",
+        "symfony/polyfill-php80": "*",
+        "symfony/polyfill-php81": "*",
+        "symfony/polyfill-php82": "*",
+        "symfony/polyfill-php83": "*",
+        "symfony/polyfill-php84": "*"
+    },
+    "conflict": {
+        "symfony/symfony": "*"
     },
     "autoload": {
         "psr-4": {
@@ -49,11 +82,38 @@
         }
     },
     "config": {
+        "allow-plugins": {
+            "php-http/discovery": true,
+            "symfony/flex": true,
+            "symfony/runtime": true
+        },
+        "bump-after-update": true,
         "sort-packages": true
+    },
+    "extra": {
+        "symfony": {
+            "allow-contrib": false,
+            "docker": false,
+            "require": "7.4.*",
+            "endpoint": [
+                "https://api.github.com/repos/austral-project/recipes/contents/index.json?ref=flex/master",
+                "flex://defaults"
+            ]
+        }
     },
     "minimum-stability": "dev",
     "prefer-stable": true,
     "scripts": {
+        "auto-scripts": {
+            "cache:clear": "symfony-cmd",
+            "assets:install %PUBLIC_DIR%": "symfony-cmd"
+        },
+        "post-install-cmd": [
+            "@auto-scripts"
+        ],
+        "post-update-cmd": [
+            "@auto-scripts"
+        ],
         "cs": "php-cs-fixer fix --dry-run --diff",
         "cs-fix": "php-cs-fixer fix",
         "phpstan": "phpstan analyse",
