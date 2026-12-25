@@ -96,7 +96,7 @@
             "docker": false,
             "require": "7.4.*",
             "endpoint": [
-                "https://api.github.com/repos/austral-project/recipes/contents/index.json?ref=flex/master",
+                "https://raw.githubusercontent.com/austral-project/recipes/flex/master/index.json",
                 "flex://defaults"
             ]
         }

@@ -30,6 +30,14 @@ security:
         path: austral_admin_security_logout
         target: austral_admin_security_login
 
+    # Lists of pictos of the fields of the back office (austral/graphic-items-bundle, role ROLE_ADMIN_ACCESS checked by
+    # the bundle): outside of %austral_admin.path%, with the session of the back office (same context, no other login)
+    austral_graphic_items:
+      pattern: ^/graphic-items/libraries/
+      context: austral_admin
+      lazy: true
+      provider: austral_security_user
+
   # The first matching rule is used
   access_control:
     - { path: '^%austral_admin.path%/(login|logout|password)', roles: PUBLIC_ACCESS }

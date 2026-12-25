@@ -38,9 +38,9 @@ ENV APP_ENV=prod APP_DEBUG=0
 WORKDIR /home/www-data/website
 COPY --from=vendor --chown=www-data:www-data /home/www-data/website ./
 COPY --from=assets --chown=www-data:www-data /home/www-data/website/public/build ./public/build
-# Folders written at runtime (uploads and thumbnails are volumes in compose.yaml)
-RUN mkdir -p var public/uploads public/thumbnail \
-  && chown -R www-data:www-data var public/uploads public/thumbnail \
+# Folders written at runtime (uploads, thumbnails and private files are volumes in compose.yaml)
+RUN mkdir -p var public/uploads public/thumbnail storage \
+  && chown -R www-data:www-data var public/uploads public/thumbnail storage \
   && chmod 0755 script-auto/run.sh
 CMD ["php-fpm"]
 

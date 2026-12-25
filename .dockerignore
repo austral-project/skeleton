@@ -8,6 +8,7 @@
 /public/bundles/
 /public/uploads/
 /public/thumbnail/
+/storage/
 /var/
 /vendor/
 /docker-log/

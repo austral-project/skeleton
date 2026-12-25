@@ -2,11 +2,8 @@
 
 declare(strict_types=1);
 
-// Header name from the package name: austral/entity-file-bundle -> "EntityFile Bundle", austral/contracts -> "Contracts".
-$package = json_decode((string) file_get_contents(__DIR__.'/composer.json'), true)['name'] ?? 'austral/unknown';
-$words = explode('-', substr($package, strlen('austral/')));
-$isBundle = 'bundle' === end($words);
-$headerName = implode('', array_map('ucfirst', $isBundle ? array_slice($words, 0, -1) : $words)).($isBundle ? ' Bundle' : '');
+// The header of Austral is for the skeleton only: a project created from it owns its files (Composer removes the name).
+$isSkeleton = 'austral/skeleton' === (json_decode((string) file_get_contents(__DIR__.'/composer.json'), true)['name'] ?? null);
 
 $finder = (new PhpCsFixer\Finder())
     ->in(array_filter([__DIR__.'/src', __DIR__.'/tests'], 'is_dir'))
@@ -40,9 +37,9 @@ return (new PhpCsFixer\Config())
         'no_superfluous_phpdoc_tags' => false,
         'phpdoc_summary' => false,
         'ordered_imports' => ['imports_order' => ['class', 'function', 'const']],
-        'header_comment' => [
+        'header_comment' => $isSkeleton ? [
             'header' => <<<TXT
-                This file is part of the Austral {$headerName} package.
+                This file is part of the Austral Skeleton package.
 
                 (c) Austral <support@austral.dev>
 
@@ -51,6 +48,6 @@ return (new PhpCsFixer\Config())
                 TXT,
             'comment_type' => 'comment',
             'location' => 'after_open',
-        ],
+        ] : false,
     ])
     ->setFinder($finder);

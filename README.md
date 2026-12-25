@@ -26,8 +26,8 @@ Starter project for a new Austral application: back office, website and Docker s
   [docker-nginx](https://github.com/austral-project/docker-nginx)): `Dockerfile`, `compose.yaml` with MariaDB. It
   also lets you work without PHP installed on your machine.
 
-The website (`website-bundle`, `seo-bundle`, `content-block-bundle`) will be added when these bundles are migrated
-to 4.0.
+The website is not installed at the start: `composer require austral/website-bundle` adds it, with `seo-bundle` and
+`content-block-bundle` (see [Optional bundles](#optional-bundles)).
 
 ## Requirements
 
@@ -47,18 +47,24 @@ cd my-project
 
 Symfony Flex runs the [Austral recipes](https://github.com/austral-project/recipes): configuration in `config/`,
 entities in `src/Entity/`, `package.json` and `webpack.config.mjs`. Each recipe lists its next steps at the end of
-the installation.
+the installation. The firewall of the back office is already written, and `config/routes/scheb_2fa.yaml`, created by the
+recipe of scheb/2fa-bundle, is not needed: delete it.
 
-1. Set the database in `.env.local` (never committed):
+1. Set the database and the environment of the site in `.env.local` (never committed):
 
    ```dotenv
    DATABASE_URL="mysql://user:password@127.0.0.1:3306/my_project?serverVersion=11.4.0-MariaDB&charset=utf8mb4"
+   AUSTRAL_HTTP_ENV=local
    ```
+
+   - SQLite is enough for a quick try: `DATABASE_URL="sqlite:///%kernel.project_dir%/var/data.db"`.
+   - `AUSTRAL_HTTP_ENV` is `prod` by default: the search engines can then index the site. Set another value on every site
+     that is not the production.
 
 2. Create the tables, with a first migration of the project (commit it):
 
    ```bash
-   php bin/console doctrine:database:create
+   php bin/console doctrine:database:create       # not with SQLite
    php bin/console doctrine:migrations:diff
    php bin/console doctrine:migrations:migrate
    ```
@@ -70,10 +76,11 @@ the installation.
    npm run build        # npm run watch while developing
    ```
 
-4. Create the first administrator:
+4. Create the first administrator, then the roles that he gives to the others:
 
    ```bash
    php bin/console austral:security:user --email=you@example.com --root --create
+   php bin/console austral:admin:roles
    ```
 
 5. Start a web server on `public/` (for example `symfony serve`) and open `/austral-admin`.
@@ -95,15 +102,15 @@ cd my-project
    are in `.env.docker`):
 
    ```bash
-   printf 'APP_SECRET=%s\nDATABASE_PASSWORD=%s\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 12)" > .env.docker.local
+   printf 'APP_SECRET=%s\nDATABASE_PASSWORD=%s\nAUSTRAL_HTTP_ENV=local\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 12)" > .env.docker.local
    ```
 
 2. Start the database, and point the console of the project to it in `.env.local` (used by the commands run on the
    folder, never by the images):
 
    ```bash
-   E="--env-file .env.docker --env-file .env.docker.local"
-   docker compose $E up -d database
+   alias dc='docker compose --env-file .env.docker --env-file .env.docker.local'
+   dc up -d database
 
    . ./.env.docker.local
    echo "DATABASE_URL=\"mysql://austral:$DATABASE_PASSWORD@database:3306/austral?serverVersion=11.4.0-MariaDB&charset=utf8mb4\"" >> .env.local
@@ -124,8 +131,9 @@ cd my-project
    (`script-auto/run.sh`, run by the entrypoint of `australproject/php`).
 
    ```bash
-   docker compose $E up -d --build
-   docker compose $E exec -u www-data php php bin/console austral:security:user --email=you@example.com --root --create
+   dc up -d --build
+   dc exec -u www-data php php bin/console austral:security:user --email=you@example.com --root --create
+   dc exec -u www-data php php bin/console austral:admin:roles
    ```
 
 5. Open http://localhost:8080/austral-admin (`HTTP_PORT` in `.env.docker.local` if the port is taken).
@@ -147,12 +155,16 @@ docker build --target php   -t my-project-php   .
 docker build --target nginx -t my-project-nginx .
 ```
 
-`compose.yaml` runs them with MariaDB; the database, `public/uploads` and `public/thumbnail` are volumes. On a
-server:
+`compose.yaml` runs them with MariaDB; the database, `public/uploads`, `public/thumbnail` and `storage` (private files)
+are volumes. On a server:
 
 - copy the project (git) and create `.env.docker.local` there, with its own secrets;
 - `docker compose --env-file .env.docker --env-file .env.docker.local up -d --build`;
 - set `DEFAULT_URI` to the public URL of the site;
+- set `AUSTRAL_HTTP_ENV` to another value than `prod` (the default) on a site that is not the production: the search
+  engines can index the site otherwise;
+- set `AUSTRAL_TWO_FACTOR_KEY` (`openssl rand -base64 32`) with the two-factor authentication, and keep it: another key
+  resets the two-factor authentication of the users;
 - behind a reverse proxy that terminates TLS (Traefik, Caddy...), set `HTTPS=auto` and trust the proxy in Symfony
   (`framework.trusted_proxies`, `framework.trusted_headers`), so that the URLs of the back office use `https`;
 - set `SCRIPT_AUTO=0` on any other service built from the `php` image (worker, cron): replicas would each run the
@@ -166,12 +178,25 @@ Each service accepts the variables of its image (PHP and FPM limits, OPcache, Ng
 
 | Bundle | Install |
 |--------|---------|
+| Website: pages, SEO, content blocks | `composer require austral/website-bundle` |
 | Notifications and real time (Mercure) | `composer require austral/notify-bundle` |
 | Pictograms and graphic library | `composer require austral/graphic-items-bundle` |
 | MCP server of the back office | `composer require austral/mcp-bundle` |
 | Elasticsearch | `composer require austral/elastic-search-bundle` |
 
 Each recipe writes its configuration and lists its next steps.
+
+## Quality
+
+```bash
+composer cs        # PHP-CS-Fixer, 2-space indentation; composer cs-fix changes the files
+composer phpstan   # phpstan.dist.neon, level 5
+composer test
+composer check     # the three
+```
+
+The configuration is the one of the Austral bundles. The files created by the recipes of Symfony use 4 spaces: run
+`composer cs-fix` once on a new project.
 
 ## Documentation
 

@@ -1,11 +1,10 @@
-# Files excluded from the package installed by Composer (dist)
+# Files excluded from the project created by Composer (dist). It keeps .editorconfig, .php-cs-fixer.dist.php and
+# phpstan.dist.neon: they are its own configuration.
 /.github              export-ignore
 /tests                export-ignore
-/.editorconfig        export-ignore
 /.gitattributes       export-ignore
 /.gitignore           export-ignore
-/.php-cs-fixer.dist.php export-ignore
-/phpstan.dist.neon    export-ignore
+/CHANGELOG.md         export-ignore
 /phpunit.xml.dist     export-ignore
 /deptrac.yaml         export-ignore
 /composer-require-checker.json export-ignore

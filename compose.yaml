@@ -3,8 +3,8 @@
 #   docker compose --env-file .env.docker --env-file .env.docker.local up -d --build
 #
 # then open http://localhost:8080/austral-admin. The defaults are in .env.docker; the secrets (APP_SECRET,
-# DATABASE_PASSWORD) go in .env.docker.local, ignored by git and by the Docker build. The .env of Symfony is not
-# read by Docker Compose when --env-file is given.
+# DATABASE_PASSWORD, AUSTRAL_TWO_FACTOR_KEY) go in .env.docker.local, ignored by git and by the Docker build. The .env
+# of Symfony is not read by Docker Compose when --env-file is given.
 name: ${COMPOSE_PROJECT_NAME:-austral}
 
 x-php-environment: &php-environment
@@ -14,6 +14,10 @@ x-php-environment: &php-environment
   DEFAULT_URI: ${DEFAULT_URI:-http://localhost:8080}
   DATABASE_URL: mysql://${DATABASE_USER:-austral}:${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env.docker.local}@database:3306/${DATABASE_NAME:-austral}?serverVersion=${DATABASE_VERSION:-11.4.0-MariaDB}&charset=utf8mb4
   MAILER_DSN: ${MAILER_DSN:-null://null}
+  # "prod": the search engines can index the site; another value on every other site (preprod, local...)
+  AUSTRAL_HTTP_ENV: ${AUSTRAL_HTTP_ENV:-prod}
+  # Two-factor authentication: not available while it is empty
+  AUSTRAL_TWO_FACTOR_KEY: ${AUSTRAL_TWO_FACTOR_KEY:-}
   TZ: ${TZ:-Europe/Paris}
 
 services:
@@ -27,6 +31,8 @@ services:
     volumes:
       - uploads:/home/www-data/website/public/uploads
       - thumbnail:/home/www-data/website/public/thumbnail
+      # Private files, never in the nginx container: PHP checks the rights and sends them
+      - storage:/home/www-data/website/storage
     depends_on:
       database:
         condition: service_healthy
@@ -72,3 +78,4 @@ volumes:
   database:
   uploads:
   thumbnail:
+  storage:

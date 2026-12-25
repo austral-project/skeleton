@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  # Flex reads the index of the Austral recipes with the GitHub API
+  # Composer downloads the packages from GitHub: more requests are allowed with a token
   COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
 
 jobs:
