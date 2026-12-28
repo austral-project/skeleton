@@ -24,9 +24,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `AUSTRAL_HTTP_ENV` (`prod` by default) and `AUSTRAL_TWO_FACTOR_KEY` (empty by default) in `compose.yaml`, given to the
   `php` container, and in `.env.docker`.
 - Volume `storage` in `compose.yaml` (private files of austral/entity-file-bundle).
+- `passkey` in the firewall of the back office (`config/packages/security.yaml`), commented: login with a passkey.
 
 ### Changed
 
+- `trustedTokenVersion` in `remember_me.signature_properties` of the back office: the "remember me" cookies stop when a
+  passkey or the two-factor method of the user changes. The cookies given before stop working once.
 - The Austral recipes are read on `raw.githubusercontent.com`: the API of GitHub refuses the requests over its limit, and
   the project was then created without its files.
 - The created project keeps `.editorconfig` and `.php-cs-fixer.dist.php` (2-space indentation), without the header of

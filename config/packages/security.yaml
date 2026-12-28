@@ -18,6 +18,12 @@ security:
         default_target_path: austral_admin_index
         use_referer: true
         enable_csrf: true
+      # Login with a passkey, with "austral_admin.security.passkey: true" and the table austral_security_passkey
+      # passkey:
+      #   login_path: austral_admin_security_login
+      #   check_path: austral_admin_security_passkey_check
+      #   default_target_path: austral_admin_index
+      #   use_referer: true
       # 5 failed logins in 15 minutes block the account and the IP address for a while (symfony/rate-limiter)
       login_throttling:
         max_attempts: 5
@@ -25,7 +31,8 @@ security:
       remember_me:
         secret: '%kernel.secret%'
         lifetime: 604800 # 1 week, only when "remember me" is checked
-        signature_properties: [ password, isActive ]
+        # trustedTokenVersion: the cookies stop when a passkey or the two-factor method of the user changes
+        signature_properties: [ password, isActive, trustedTokenVersion ]
       logout:
         path: austral_admin_security_logout
         target: austral_admin_security_login
