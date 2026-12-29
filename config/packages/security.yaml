@@ -24,6 +24,12 @@ security:
       #   check_path: austral_admin_security_passkey_check
       #   default_target_path: austral_admin_index
       #   use_referer: true
+      # Login of a computer with the passkey of a phone, with "austral_admin.security.passkey_phone: true"
+      # passkey_phone:
+      #   login_path: austral_admin_security_login
+      #   check_path: austral_admin_security_phone_login_check
+      #   default_target_path: austral_admin_index
+      #   use_referer: true
       # 5 failed logins in 15 minutes block the account and the IP address for a while (symfony/rate-limiter)
       login_throttling:
         max_attempts: 5
